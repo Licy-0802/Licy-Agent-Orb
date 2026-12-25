@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Licy Agent Orb · 54 态 SVG 动画图鉴</title>
+  <link rel="stylesheet" href="./gallery.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" id="brand-mark" aria-hidden="true"></div>
+        <div>
+          <h1>Licy Agent Orb</h1>
+          <p class="subtitle">原创零依赖程序化 SVG 引擎 · 54 种状态 · 32 / 48 / 96px 三档实时对照</p>
+        </div>
+      </div>
+
+      <div class="global-controls" role="toolbar" aria-label="全局预览控制">
+        <div class="segmented" role="group" aria-label="卡片预览尺寸">
+          <button type="button" class="seg-btn" data-size="32" aria-pressed="false">32px</button>
+          <button type="button" class="seg-btn" data-size="48" aria-pressed="false">48px</button>
+          <button type="button" class="seg-btn" data-size="96" aria-pressed="true">96px</button>
+        </div>
+        <button type="button" class="ctrl-btn" id="btn-pause">暂停全部</button>
+        <button type="button" class="ctrl-btn" id="btn-reduced" aria-pressed="false">减弱动效</button>
+        <button type="button" class="ctrl-btn" id="btn-follow" aria-pressed="true">鼠标跟随</button>
+        <button type="button" class="ctrl-btn" id="btn-theme" aria-pressed="false">深色底</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero Stage -->
+      <section class="hero" aria-label="精调试玩台">
+        <div class="hero-stage">
+          <button type="button" class="hero-orb-btn" id="hero-orb-trigger" title="点击戳一下">
+            <span class="hero-orb-host" id="hero-orb-main"></span>
+          </button>
+          <p class="hero-hint">移入鼠标可测试视线跟随，点击小球可戳一下</p>
+
+          <div class="size-strip" aria-label="三档尺寸实时对照">
+            <div class="size-sample">
+              <div class="size-box" id="cmp-32"></div>
+              <span class="size-label">32px <strong>发送位实寸</strong></span>
+            </div>
+            <div class="size-sample">
+              <div class="size-box" id="cmp-48"></div>
+              <span class="size-label">48px 标准</span>
+            </div>
+            <div class="size-sample">
+              <div class="size-box" id="cmp-96"></div>
+              <span class="size-label">96px 精览</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-info">
+          <div class="inspector-head">
+            <span class="group-pill" id="insp-group">生命周期</span>
+            <code class="state-id" id="insp-id">idle</code>
+            <span class="compact-pill" id="insp-mode">自动紧凑阈值 &lt; 48px</span>
+          </div>
+          <h2 class="insp-title" id="insp-zh">待机</h2>
+          <p class="insp-summary" id="insp-summary">柔和呼吸与轻微环顾，随时响应鼠标视线。</p>
+          <p class="insp-scene"><span class="insp-scene-k">OP 接入示例</span><span id="insp-scene"></span></p>
+
+          <div class="insp-meta" id="insp-meta"></div>
+
+          <div class="composer-mock" aria-label="32px 发送位场景模拟">
+            <div class="mock-card">
+              <span class="mock-text">Ask anything, @ to mention, / for actions</span>
+              <div class="mock-bar">
+                <div class="mock-tools">
+                  <span class="mock-chip mock-clip" aria-hidden="true">📎</span>
+                  <span class="mock-chip mock-model">Gemini <span>Medium</span></span>
+                </div>
+                <div class="mock-send" id="mock-orb-32" title="模拟 32px 输入框发送位"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" class="primary-btn" id="btn-poke">戳一下 (Poke)</button>
+            <button type="button" class="ctrl-btn" id="btn-replay">重播</button>
+            <button type="button" class="ctrl-btn" id="btn-chain">演练工作流</button>
+            <button type="button" class="ctrl-btn" id="btn-auto" aria-pressed="false">自动回归</button>
+          </div>
+
+          <div class="quick-switch" aria-label="快速切换验证连续性">
+            <span class="quick-label">快速切态：</span>
+            <button type="button" class="chip-btn" data-quick="idle">待机</button>
+            <button type="button" class="chip-btn" data-quick="thinking">思考</button>
+            <button type="button" class="chip-btn" data-quick="coding">写代码</button>
+            <button type="button" class="chip-btn" data-quick="happy">开心</button>
+            <button type="button" class="chip-btn" data-quick="angry">生气</button>
+            <button type="button" class="chip-btn" data-quick="radar">雷达</button>
+            <button type="button" class="chip-btn" data-quick="turntable">360°</button>
+          </div>
+
+          <div class="progress-row">
+            <label for="progress-range" class="progress-label">定量进度</label>
+            <input type="range" id="progress-range" min="0" max="100" value="65">
+            <span class="progress-val" id="progress-val">65%</span>
+            <button type="button" class="chip-btn" id="btn-progress-null">未知进度</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter Bar -->
+      <section class="filter-bar" aria-label="状态筛选">
+        <div class="tabs" id="group-tabs" role="group" aria-label="状态分组"></div>
+        <div class="search-wrap">
+          <input type="search" id="search-input" placeholder="搜索状态、中文或触发条件…" aria-label="搜索状态">
+        </div>
+      </section>
+
+      <!-- Gallery Grid -->
+      <section class="gallery-section" aria-label="全部状态网格">
+        <div class="gallery-grid" id="gallery-grid" data-card-size="96"></div>
+        <p class="empty-msg" id="empty-msg" hidden>没有匹配的状态，换个关键词试试。</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Licy Agent Orb · 54 状态 · 以 OP 真实状态引擎渲染（点击卡片可在上方精调对照）</p>
+      <p><a href="https://github.com/Licy-0802/Licy-Agent-Orb">GitHub · Source code</a> · <a href="./LICENSE">GPL-3.0</a></p>
+    </footer>
+  </div>
+
+
+  <script src="./src/orb-states.js"></script>
+  <script src="./src/orb-engine.js"></script>
+  <script src="./src/agent-orb.js"></script>
+  <script src="./src/gallery-metadata.js"></script>
+  <script src="./gallery.js"></script>
+</body>
+</html>
