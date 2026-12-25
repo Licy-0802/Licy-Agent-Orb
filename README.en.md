@@ -29,6 +29,10 @@ Use `LicyAgentOrb.STATES` for state IDs. Instance methods: `setState(name, {rest
 
 Open `index.html` to explore every state, compare sizes, try progress and pointer controls, and switch backgrounds. No build step is needed. `npm test` runs the dependency-free Node tests. The detailed state catalogue is in the Chinese README.
 
+## Inspiration and acknowledgements
+
+Thanks to [ArvinYin1 / GrokBot Animation Anatomy](https://github.com/ArvinYin1/grokbot-animation-anatomy): its 53-state catalogue, interactive gallery and research into procedural animation inspired Borealis / Licy Agent Orb. Our version follows the state taxonomy, adds `ready`, and uses the procedural SVG geometry, eye shapes, spring and state samples developed in the OP fork. No extracted Grok animation recipe JSON or official Grok avatar assets are bundled.
+
 ## License
 
 GPL-3.0-only, preserving the source repository's license and attribution. See [provenance](THIRD_PARTY_NOTICES.md). This is not an official character or product of any commercial AI provider.

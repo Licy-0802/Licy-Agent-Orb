@@ -139,6 +139,10 @@
 
 直接打开 `index.html`，或使用任意静态文件服务器。运行 `npm test` 验证 54 状态、几何有限值、进度与组件卸载。图鉴不含 AGY 注入或会话数据读取逻辑；业务事件映射由集成方负责。
 
+## 灵感来源与致谢
+
+感谢 [ArvinYin1 / GrokBot Animation Anatomy](https://github.com/ArvinYin1/grokbot-animation-anatomy)。其 53 态目录、交互图鉴和动画机制研究启发了 Borealis / Licy Agent Orb 的设计。我们沿用了状态分类思路，新增了 `ready`，并使用 OP 中自有的参数化 SVG 球体、眼形、弹簧和状态采样实现。项目不包含其 Grok App 提取的动画配方 JSON，也不使用 Grok 的官方角色素材。
+
 ## 许可
 
 GPL-3.0-only，保留原 OP 仓库的许可和署名；详见 [第三方与来源说明](THIRD_PARTY_NOTICES.md)。本项目不是任何商业 AI 服务的官方角色或插件。
