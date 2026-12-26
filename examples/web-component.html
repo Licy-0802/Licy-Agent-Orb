@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Licy Agent Orb · Web Component 示例</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 32px 20px;
+        background: #f6f3ee;
+        color: #241e19;
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      }
+      body.dark { background: #1c1917; color: #f5efe9; }
+      main { max-width: 640px; margin: 0 auto; display: grid; gap: 16px; }
+      .card {
+        background: #fffdf9;
+        border: 1px solid #e4ddd3;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      body.dark .card { background: #282421; border-color: #3d3631; }
+      .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+      button {
+        font: inherit;
+        color: inherit;
+        background: transparent;
+        border: 1px solid currentColor;
+        border-radius: 8px;
+        padding: 5px 10px;
+        cursor: pointer;
+        opacity: 0.85;
+      }
+      small { width: 100%; opacity: 0.72; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>&lt;licy-agent-orb&gt; 声明式接入示例</h1>
+      <section class="card">
+        <licy-agent-orb id="orb-el" state="thinking" size="72" label="Agent 状态"></licy-agent-orb>
+        <div class="btns">
+          <button type="button" data-state="idle">待机</button>
+          <button type="button" data-state="thinking">思考</button>
+          <button type="button" data-state="coding">写代码</button>
+          <button type="button" data-state="progress">进度 68%</button>
+          <button type="button" data-state="happy">开心</button>
+          <button type="button" id="btn-resize">切换 40/72px</button>
+          <button type="button" id="btn-theme">深色模式</button>
+        </div>
+        <small id="status"></small>
+      </section>
+    </main>
+
+    <script src="../src/orb-states.js"></script>
+    <script src="../src/orb-engine.js"></script>
+    <script src="../src/agent-orb.js"></script>
+    <script src="../src/element.js"></script>
+    <script>
+      const el = document.getElementById("orb-el");
+      const status = document.getElementById("status");
+      function refresh() {
+        const s = el.snapshot();
+        status.textContent = s ? `state=${s.state} size=${s.size} theme=${s.theme} progress=${s.progress}` : "unmounted";
+      }
+      el.addEventListener("statechange", refresh);
+      document.querySelectorAll("[data-state]").forEach((b) => {
+        b.onclick = () => {
+          const st = b.dataset.state;
+          el.setState(st);
+          if (st === "progress") el.setProgress(0.68);
+          refresh();
+        };
+      });
+      document.getElementById("btn-resize").onclick = () => {
+        el.setSize(el.snapshot().size >= 72 ? 40 : 72);
+        refresh();
+      };
+      document.getElementById("btn-theme").onclick = () => {
+        const dark = document.body.classList.toggle("dark");
+        el.setAttribute("theme", dark ? "dark" : "light");
+        refresh();
+      };
+      refresh();
+    </script>
+  </body>
+</html>

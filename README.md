@@ -5,21 +5,20 @@
   <p><a href="https://licy-0802.github.io/Licy-Agent-Orb/">在线动效图鉴</a> · <a href="README.en.md">English</a> · <a href="LICENSE">GPL-3.0</a></p>
 </div>
 
-从 [Licy Obsidian Prism](https://github.com/Licy-0802/obsidian-prism) 的 Borealis 动态角色独立拆分。实际产品中的状态采样、弹簧过渡、球面眼睛投影与装饰动画保持一致。无需模型接口、第三方动画库、构建流程或网络请求。
+从 [Licy Obsidian Prism](https://github.com/Licy-0802/obsidian-prism) 的 Borealis 动态角色独立拆分，零运行时依赖，无构建要求。支持原地无损缩放、SVG 属性写入去重、离屏自动暂停、主题跟随、可选 Web Component `<licy-agent-orb>` 以及 TypeScript 类型定义。
 
 ## 实时图鉴
 
 ![Licy Agent Orb 54 状态实时图鉴](assets/preview.png)
 
 - 全部 54 种状态，按五类浏览和搜索。
-- 32 / 48 / 96 px 实时尺寸对照和独立试玩台。
+- 32 / 48 / 96 px 实时尺寸对照（`setSize` 原地复用 SVG 节点，不中断动画相位）。
 - 视线跟随、点击反馈、进度控制、工作流演示、暂停与减少动态效果。
-- 浅色/深色背景；离开视口时暂停动画。
-- 状态由应用决定；图鉴的自动回归仅用于展示。
+- 浅色/深色背景（同步 `orb.setTheme`）；离开视口自动暂停。
 
 ## 快速接入
 
-把 `src/orb-states.js`、`src/orb-engine.js` 和 `src/agent-orb.js` 放进项目，按顺序引入。
+### 1. 原生 `<script>`（无构建）
 
 ```html
 <div id="agent-orb"></div>
@@ -27,32 +26,57 @@
 <script src="./src/orb-engine.js"></script>
 <script src="./src/agent-orb.js"></script>
 <script>
-  const orb = new LicyAgentOrb(document.querySelector('#agent-orb'), {
-    size: 96, state: 'idle', label: 'AI assistant'
+  const orb = new LicyAgentOrb(document.querySelector("#agent-orb"), {
+    size: 48,
+    state: "idle",
+    label: "AI assistant",
+    theme: "auto",              // 'light' | 'dark' | 'auto'
+    pointerTarget: document.querySelector("#composer"), // 可选：更大视线跟随区域
+    onStateChange: (next, prev) => console.log(prev, "->", next),
   });
-  orb.setState('thinking');
-  // 应用真实收到流式输出时：
-  orb.setState('streaming');
-  // 应用真实结束时：
-  orb.setState('finished');
-  // 组件卸载时：orb.destroy();
+  orb.setState("thinking");
+  orb.setState("streaming");
+  orb.setState("finished");
+  // 组件卸载时调用：orb.destroy();
 </script>
 ```
 
-也可在 CommonJS 浏览器构建环境中使用 `require('./src/agent-orb.js')`；React/Vue 须在客户端挂载后构造，卸载时销毁。无需在 npm 注册即能接入。
+### 2. ESM / CommonJS（SSR 安全）
+
+```js
+import { LicyAgentOrb, ORB_STATES, isValidState } from "licy-agent-orb";
+// 也可使用 require("./src/agent-orb.js")；React/Vue 请在客户端挂载后构造，卸载时 destroy()
+```
+
+### 3. Web Component `<licy-agent-orb>`
+
+```html
+<licy-agent-orb state="thinking" size="64" theme="auto" label="Agent status"></licy-agent-orb>
+<script src="./src/orb-states.js"></script>
+<script src="./src/orb-engine.js"></script>
+<script src="./src/agent-orb.js"></script>
+<script src="./src/element.js"></script>
+```
+
+## API 速查
 
 | API | 用途 |
-|---|---|
-| `LicyAgentOrb.STATES` | 支持的状态名称 |
-| `setState(name, {restart: true})` | 切换或重播 |
-| `setProgress(0..1 / null)` | 实际进度或未知进度 |
-| `setSize(px)` | 设置组件尺寸（最小 16px） |
+| --- | --- |
+| `LicyAgentOrb.STATES` | 全部 54 个支持的状态 ID |
+| `LicyAgentOrb.isValidState(name)` | 校验字符串是否为合法状态 |
+| `LicyAgentOrb.getInstance(host)` | 获取挂载在指定元素上的实例 |
+| `setState(name, { restart?: true })` | 切换或重播状态 |
+| `setProgress(0..1 \| null)` | 设置定量进度或切换回未知进度旋转 |
+| `setSize(px)` | 原地无损缩放（最小 16px，不重建 SVG DOM、不丢失相位） |
+| `setCompact(bool \| null)` | 手动覆盖紧凑眼形模式，`null` 时按 `< 48px` 自动切换 |
+| `setTheme('light' \| 'dark' \| 'auto')` | 切换浅/深色阴影与进度轨道（默认保持奶油陶土主体） |
+| `setLabel(string \| null)` | 更新或移除无障碍 `aria-label` |
 | `setPaused(bool)` | 暂停或恢复 |
-| `setReducedMotion(bool / null)` | 手动减少动效，null 跟随系统 |
-| `setFollowPointer(bool)` | 启用/禁用指针跟随 |
-| `poke()` | 点击弹性反馈 |
-| `snapshot()` | 当前状态快照 |
-| `destroy()` | 卸载组件与事件监听 |
+| `setReducedMotion(bool \| null)` | 手动减少动效，`null` 跟随系统 |
+| `setFollowPointer(bool)` / `setPointerTarget(el)` | 控制视线跟随与监听区域 |
+| `poke()` / `snapshot()` / `destroy()` | 点击弹性反馈 / 状态快照 / 卸载清理 |
+
+可选构造参数：`replaceExisting`（设为 `true` 时重复挂载同一容器会自动销毁旧实例）、`palette`（可选 `{ ringTrack, ringArc, shadow, halo }` 覆写进度环/光晕/阴影色，默认不改原版配色）、`onStateChange`。
 
 ## 状态一览
 
@@ -137,7 +161,16 @@
 
 ## 本地运行与验证
 
-直接打开 `index.html`，或使用任意静态文件服务器。运行 `npm test` 验证 54 状态、几何有限值、进度与组件卸载。图鉴不含 AGY 注入或会话数据读取逻辑；业务事件映射由集成方负责。
+```bash
+npm test              # Node 单测（54 态、ESM/SSR、原地缩放、属性缓存、生命周期）
+npm run test:browser  # Headless Chrome 冒烟测试（图鉴 + 示例页面）
+```
+
+静态预览：`python3 -m http.server 18747 --bind 127.0.0.1`
+
+- 54 态实时图鉴：http://127.0.0.1:18747/
+- 输入框视线跟随示例：http://127.0.0.1:18747/examples/vanilla-esm.html
+- Web Component 示例：http://127.0.0.1:18747/examples/web-component.html
 
 ## 灵感来源与致谢
 

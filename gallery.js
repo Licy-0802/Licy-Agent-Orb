@@ -61,17 +61,16 @@
     size: 40,
     state: 'logo',
     label: 'Licy Agent Orb 标志',
-    seed: 'brand-mark',
     followPointer: false,
   });
 
   // Hero stage synchronized orbs (main 144px + 32 / 48 / 96 + 32px composer mock).
   const heroOrbs = [
-    new OpOrb(els.heroMain, { size: 144, compact: false, state: 'idle', label: '主预览球', seed: 'hero-main', followPointer: true, loopOneShot: true }),
-    new OpOrb(els.cmp32, { size: 32, state: 'idle', label: '32px 对照球', seed: 'hero-cmp-32', followPointer: true, loopOneShot: true }),
-    new OpOrb(els.cmp48, { size: 48, state: 'idle', label: '48px 对照球', seed: 'hero-cmp-48', followPointer: true, loopOneShot: true }),
-    new OpOrb(els.cmp96, { size: 96, state: 'idle', label: '96px 对照球', seed: 'hero-cmp-96', followPointer: true, loopOneShot: true }),
-    new OpOrb(els.mockOrb32, { size: 32, state: 'idle', label: '发送位模拟球', seed: 'hero-mock-32', followPointer: true, loopOneShot: true }),
+    new OpOrb(els.heroMain, { size: 144, compact: false, state: 'idle', label: '主预览球', followPointer: true }),
+    new OpOrb(els.cmp32, { size: 32, state: 'idle', label: '32px 对照球', followPointer: true }),
+    new OpOrb(els.cmp48, { size: 48, state: 'idle', label: '48px 对照球', followPointer: true }),
+    new OpOrb(els.cmp96, { size: 96, state: 'idle', label: '96px 对照球', followPointer: true }),
+    new OpOrb(els.mockOrb32, { size: 32, state: 'idle', label: '发送位模拟球', followPointer: true }),
   ];
 
   const cardEntries = [];
@@ -237,15 +236,13 @@
         size: state.cardSize,
         state: def.id,
         label: def.zh,
-        seed: 'card-' + def.id,
         followPointer: false,
-        loopOneShot: true,
         progress: def.id === 'progress' ? state.progress : null,
       });
 
       card.addEventListener('click', () => {
         orb.setState(def.id, { restart: true });
-        orb.poke('bounce');
+        orb.poke();
         selectState(def.id, { restart: true });
       });
 
@@ -289,11 +286,11 @@
   }
 
   els.heroTrigger.addEventListener('click', () => {
-    for (const orb of heroOrbs) orb.poke('bounce');
+    for (const orb of heroOrbs) orb.poke();
   });
 
   els.btnPoke.addEventListener('click', () => {
-    for (const orb of heroOrbs) orb.poke('bounce');
+    for (const orb of heroOrbs) orb.poke();
   });
 
   els.btnReplay.addEventListener('click', () => {
@@ -329,9 +326,11 @@
 
   els.btnTheme.addEventListener('click', () => {
     state.darkTheme = !state.darkTheme;
-    document.documentElement.setAttribute('data-theme', state.darkTheme ? 'dark' : 'light');
+    const theme = state.darkTheme ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
     els.btnTheme.setAttribute('aria-pressed', String(state.darkTheme));
     els.btnTheme.textContent = state.darkTheme ? '浅色底' : '深色底';
+    for (const orb of allOrbs()) orb.setTheme(theme);
   });
 
   els.progressRange.addEventListener('input', () => {

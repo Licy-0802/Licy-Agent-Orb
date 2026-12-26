@@ -88,15 +88,47 @@
     else lastT = 0;
   };
   const sched = (win) => { if (!rafId && act.size && typeof win?.requestAnimationFrame === 'function') { lastT = 0; rafId = win.requestAnimationFrame((t) => pump(win, t)); } };
-  const sa = (el, o) => { if (o) for (const k in o) el.setAttribute(k, String(o[k])); return el; };
+  const sa = (el, o) => {
+    if (!o) return el;
+    let cache = el.__orbAttrCache;
+    if (!cache) { cache = Object.create(null); el.__orbAttrCache = cache; }
+    for (const k in o) {
+      const v = String(o[k]);
+      if (cache[k] !== v) { cache[k] = v; el.setAttribute(k, v); }
+    }
+    return el;
+  };
+  const saOne = (el, k, v) => {
+    const sv = String(v);
+    let cache = el.__orbAttrCache;
+    if (!cache) { cache = Object.create(null); el.__orbAttrCache = cache; }
+    if (cache[k] !== sv) { cache[k] = sv; el.setAttribute(k, sv); }
+  };
+  const rmOne = (el, k) => {
+    const cache = el.__orbAttrCache;
+    if (cache) {
+      if (!(k in cache)) return;
+      delete cache[k];
+    }
+    el.removeAttribute(k);
+  };
   const mk = (doc, tag, o, p) => { const n = sa(doc.createElementNS(NS, tag), o); if (p) p.appendChild(n); return n; };
 
   function create(host, win, doc, opts) {
-    const o = opts || {}, uid = uidSeq++, size = Number.isFinite(o.size) ? M.max(16, o.size) : 48, compact = o.compact ?? size < 48;
+    const o = opts || {}, uid = uidSeq++;
+    let size = Number.isFinite(o.size) ? M.max(16, o.size) : 48;
+    let compactOverride = o.compact == null ? null : Boolean(o.compact);
+    let compact = compactOverride ?? size < 48;
+    let theme = o.theme === 'dark' ? 'dark' : 'light';
+    const pal = o.palette && typeof o.palette === 'object' ? o.palette : {};
+    const shadowColor = pal.shadow || '#8b451c';
+    const haloColor = pal.halo || '#f29e56';
+    const ringTrackColor = () => pal.ringTrack || (theme === 'dark' ? '#5a4538' : '#edd4bc');
+    const ringArcColor = pal.ringArc || '#c96226';
     const id = (s) => `ag-ps-orb-${uid}-${s}`;
     let st = D[o.state] ? o.state : 'idle', paused = Boolean(o.paused), red = Boolean(o.reducedMotion), dead = false;
     let prog = Number.isFinite(o.progress) ? cl(o.progress, 0, 1) : null;
-    let time = 0, elap = 0, bAt = 2.6, bAge = -1, pAge = -1, bCd = 0, ptr = null, parts = [];
+    let time = 0, elap = 0, bAt = 2.6, bAge = -1, pAge = -1, bCd = 0, ptr = null, parts = [], activeDec = undefined;
     const smp = (t) => D[st][4](t, red, { progress: prog });
     const sp = {}, es = { l: {}, r: {} }, ini = smp(0);
     for (const k of SK) sp[k] = ch(ini[k]);
@@ -109,10 +141,10 @@
     gr('radialGradient', { id: id('swirl'), cx: '26%', cy: '14%', r: '78%' }, [['0%', '#fff5da', '0.92'], ['40%', '#ffd898', '0.52'], ['72%', '#e88b3d', '0.18'], ['100%', '#c76123', '0']]);
     gr('radialGradient', { id: id('spec'), cx: '34%', cy: '22%', r: '46%' }, [['0%', '#ffffff', '0.68'], ['55%', '#fff7e6', '0.16'], ['100%', '#ffffff', '0']]);
     gr('radialGradient', { id: id('rim'), cx: '42%', cy: '36%', r: '62%' }, [['62%', '#a84214', '0'], ['100%', '#9e3c11', '0.44']]);
-    gr('radialGradient', { id: id('halo'), cx: '50%', cy: '50%', r: '50%' }, [['0%', '#f29e56', '0.48'], ['100%', '#f29e56', '0']]);
+    gr('radialGradient', { id: id('halo'), cx: '50%', cy: '50%', r: '50%' }, [['0%', haloColor, '0.48'], ['100%', haloColor, '0']]);
     mk(doc, 'circle', { cx: C, cy: C, r: R - 0.3 }, mk(doc, 'clipPath', { id: id('clip') }, df));
 
-    const shd = mk(doc, 'ellipse', { cx: C, cy: 108, rx: 28, ry: 4.6, fill: '#8b451c', opacity: '0.16' }, svg);
+    const shd = mk(doc, 'ellipse', { cx: C, cy: 108, rx: 28, ry: 4.6, fill: shadowColor, opacity: '0.16' }, svg);
     const hl = mk(doc, 'circle', { cx: C, cy: C, r: 54, fill: `url(#${id('halo')})`, opacity: '0' }, svg);
     const bk = mk(doc, 'g', null, svg), ac = mk(doc, 'g', null, svg);
     mk(doc, 'circle', { cx: C, cy: C, r: R, fill: `url(#${id('base')})` }, ac);
@@ -147,8 +179,8 @@
     const wG = mk(doc, 'g', { visibility: 'hidden' }, fr);
     const wB = [0, 1, 2, 3, 4].map((i) => mk(doc, 'rect', { x: 22 + i * 17.5, y: 40, width: 10.5, height: 40, rx: 5.25, fill: i === 2 ? '#c25e28' : i === 1 || i === 3 ? '#df7a38' : '#ef9d5b' }, wG));
     const ringG = mk(doc, 'g', { visibility: 'hidden' }, fr);
-    const rgTrk = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: '#edd4bc', 'stroke-width': '4.4' }, ringG);
-    const rgArc = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: '#c96226', 'stroke-width': '4.4', 'stroke-linecap': 'round', transform: `rotate(-90 ${C} ${C})` }, ringG);
+    const rgTrk = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: ringTrackColor(), 'stroke-width': '4.4' }, ringG);
+    const rgArc = mk(doc, 'circle', { cx: C, cy: C, r: RING_R, fill: 'none', stroke: ringArcColor, 'stroke-width': '4.4', 'stroke-linecap': 'round', transform: `rotate(-90 ${C} ${C})` }, ringG);
     const pls = mk(doc, 'g', { visibility: 'hidden' }, bk);
     const pR = [46, 52].map((r, i) => mk(doc, 'circle', { cx: C, cy: C, r, fill: 'none', stroke: i ? '#f0a666' : '#df7d3a', 'stroke-width': i ? '2.6' : '3.4', opacity: '0' }, pls));
     const cG = mk(doc, 'g', { visibility: 'hidden' }, fr);
@@ -163,7 +195,7 @@
     mk(doc, 'path', { d: 'M60 30 L86 60 L60 90 L34 60 Z', fill: '#fff6e5', 'fill-opacity': '.28', stroke: '#fff7e8', 'stroke-width': '2.4', 'stroke-linejoin': 'round' }, prG);
     const prL = mk(doc, 'path', { d: 'M60 30 L60 90 M34 60 L86 60', stroke: '#c95f22', 'stroke-opacity': '.72', 'stroke-width': '1.6' }, prG);
 
-    const vis = (el, on) => el.setAttribute('visibility', on ? 'visible' : 'hidden');
+    const vis = (el, on) => saOne(el, 'visibility', on ? 'visible' : 'hidden');
     const clr = () => { for (const p of parts) p.el.remove?.(); parts.length = 0; };
     const burst = (n) => {
       if (red) return;
@@ -174,10 +206,10 @@
       }
     };
     const pEye = (el, sh, ovEl, ov, pr, p, bs) => {
-      if (!pr.v) { el.setAttribute('opacity', '0'); sh.setAttribute('opacity', '0'); ovEl.setAttribute('opacity', '0'); return; }
+      if (!pr.v) { saOne(el, 'opacity', '0'); saOne(sh, 'opacity', '0'); saOne(ovEl, 'opacity', '0'); return; }
       const tx = C + pr.x, ty = C + pr.y, tf = `translate(${fm(tx)} ${fm(ty)}) scale(${fm(pr.sx)} ${fm(pr.sy)})`;
       if (ov === 'x') {
-        el.setAttribute('opacity', '0'); sh.setAttribute('opacity', '0');
+        saOne(el, 'opacity', '0'); saOne(sh, 'opacity', '0');
         sa(ovEl, { d: 'M-4.6 -4.6 L4.6 4.6 M4.6 -4.6 L-4.6 4.6', fill: 'none', stroke: '#fff', 'stroke-width': compact ? '3' : '2.4', transform: tf, opacity: fm(pr.f) });
         return;
       }
@@ -185,16 +217,21 @@
       sa(el, { d, transform: tf, opacity: fm(pr.f) });
       sa(sh, { d, transform: `translate(${fm(tx)} ${fm(ty + (compact ? 2 : 1.55))}) scale(${fm(pr.sx)} ${fm(pr.sy)})`, opacity: fm(pr.f * 0.42) });
       if (ov === 's') sa(ovEl, { d: star(4.2, 1.4), fill: '#fff8db', stroke: '#c95f22', 'stroke-width': '0.6', transform: `translate(${fm(tx + 3.4 * bs)} ${fm(ty - 4.2 * bs)})`, opacity: fm(pr.f * 0.92) });
-      else ovEl.setAttribute('opacity', '0');
+      else saOne(ovEl, 'opacity', '0');
     };
     const pDec = (tp, t, pr) => {
-      [dots, rad, obB, obF, wG, ringG, pls, cG, glG, spG, prG].forEach((n) => vis(n, 0));
-      gT.forEach((n) => n.setAttribute('opacity', '0')); gP.forEach((n) => { n.setAttribute('opacity', '0'); n.setAttribute('stroke-width', '3.8'); n.removeAttribute('stroke-dasharray'); });
-      cD.forEach((n) => n.setAttribute('opacity', '0'));
-      rgTrk.removeAttribute('stroke-dasharray');
+      if (tp !== activeDec) {
+        [dots, rad, obB, obF, wG, ringG, pls, cG, glG, spG, prG].forEach((n) => vis(n, 0));
+        gT.forEach((n) => saOne(n, 'opacity', '0'));
+        gP.forEach((n) => { saOne(n, 'opacity', '0'); saOne(n, 'stroke-width', '3.8'); rmOne(n, 'stroke-dasharray'); });
+        cD.forEach((n) => saOne(n, 'opacity', '0'));
+        rmOne(rgTrk, 'stroke-dasharray');
+        saOne(rgTrk, 'stroke', ringTrackColor());
+        activeDec = tp;
+      }
       if (!tp) return;
       if (tp === 'dots') { vis(dots, 1); dotI.forEach((el, i) => { const h = S(t * 4.2 - i * 0.72); sa(el, { cy: fm(C - h * 11), r: fm((compact ? 11.4 : 9.6) + h * 1.4), opacity: fm(0.68 + (h + 1) * 0.16) }); }); }
-      else if (tp === 'radar') { vis(rad, 1); rSw.setAttribute('transform', `rotate(${fm((t * 145) % 360)} ${C} ${C})`); const q = (t * 0.75) % 1; sa(rR1, { r: fm(16 + q * 34), 'stroke-opacity': fm(1 - q) }); sa(rPg, { cx: fm(C + Co(t * 1.4 + 0.6) * 26), cy: fm(C + S(t * 1.4 + 0.6) * 26) }); }
+      else if (tp === 'radar') { vis(rad, 1); saOne(rSw, 'transform', `rotate(${fm((t * 145) % 360)} ${C} ${C})`); const q = (t * 0.75) % 1; sa(rR1, { r: fm(16 + q * 34), 'stroke-opacity': fm(1 - q) }); sa(rPg, { cx: fm(C + Co(t * 1.4 + 0.6) * 26), cy: fm(C + S(t * 1.4 + 0.6) * 26) }); }
       else if (tp === 'orb') {
         vis(obB, 1); vis(obF, 1); const tl = -0.314, ct = Co(tl), st0 = S(tl);
         for (let i = 0; i < 3; i++) {
@@ -204,6 +241,7 @@
       } else if (tp === 'wave') { vis(wG, 1); wB.forEach((b, i) => { const h = 16 + (0.25 + 0.75 * Ab(S(t * 3.8 + i * 0.85))) * (i === 2 ? 58 : i === 1 || i === 3 ? 46 : 30); sa(b, { y: fm(C - h / 2), height: fm(h) }); }); }
       else if (tp === 'ring') {
         vis(ringG, 1);
+        saOne(rgTrk, 'stroke', ringTrackColor());
         if (typeof pr === 'number' && Number.isFinite(pr)) sa(rgArc, { 'stroke-dasharray': fm(RING_C), 'stroke-dashoffset': fm(RING_C * (1 - cl(pr, 0, 1))), transform: `rotate(-90 ${C} ${C})` });
         else sa(rgArc, { 'stroke-dasharray': `${fm(RING_C * 0.28)} ${fm(RING_C * 0.72)}`, 'stroke-dashoffset': '0', transform: `rotate(${fm((t * 210) % 360)} ${C} ${C})` });
       } else if (tp === 'halo' || tp === 'alert' || tp === 'rip' || tp === 'spawn' || tp === 'dim') {
@@ -211,8 +249,8 @@
         const co = tp === 'alert' ? '#d94826' : tp === 'dim' ? '#a08777' : '#df7d3a';
         const sp0 = tp === 'alert' ? 0.9 : tp === 'rip' ? 0.62 : 0.7;
         const p1 = (t * sp0) % 1, p2 = (p1 + 0.5) % 1;
-        if (tp === 'dim') { sa(pR[0], { stroke: co, r: fm(28 + (1 - cl(t, 0, 1)) * 18), opacity: fm((1 - cl(t, 0, 1)) * 0.55) }); pR[1].setAttribute('opacity', '0'); }
-        else if (tp === 'spawn') { const q = cl(t / 1.1, 0, 1); sa(pR[0], { stroke: co, r: fm(22 + q * 32), opacity: fm((1 - q) * 0.72) }); pR[1].setAttribute('opacity', '0'); }
+        if (tp === 'dim') { sa(pR[0], { stroke: co, r: fm(28 + (1 - cl(t, 0, 1)) * 18), opacity: fm((1 - cl(t, 0, 1)) * 0.55) }); saOne(pR[1], 'opacity', '0'); }
+        else if (tp === 'spawn') { const q = cl(t / 1.1, 0, 1); sa(pR[0], { stroke: co, r: fm(22 + q * 32), opacity: fm((1 - q) * 0.72) }); saOne(pR[1], 'opacity', '0'); }
         else pR.forEach((el, i) => { const q = i ? p2 : p1; sa(el, { stroke: co, r: fm(38 + q * 18), opacity: fm((1 - q) * (i ? 0.5 : 0.72)) }); });
       } else if (tp === 'comp') {
         vis(cG, 1);
@@ -223,12 +261,12 @@
         vis(spG, 1);
         const cnt = tp === 'confetti' ? 6 : 4;
         spI.forEach((el, i) => {
-          if (i >= cnt) { el.setAttribute('opacity', '0'); return; }
+          if (i >= cnt) { saOne(el, 'opacity', '0'); return; }
           const tw = 0.25 + 0.75 * Ab(S(t * 3.4 + i * 1.15));
           sa(el, { transform: `translate(${spC[i][0]} ${fm(spC[i][1] + S(t * 2 + i) * 3)}) rotate(${fm(t * 35 + i * 40)}) scale(${fm(0.6 + tw * 0.6)})`, opacity: fm(tw) });
         });
       } else if (tp === 'prism') {
-        vis(prG, 1); sa(prL, { transform: `rotate(${fm(S(t * 0.9) * 8)} ${C} ${C})` });
+        vis(prG, 1); saOne(prL, 'transform', `rotate(${fm(S(t * 0.9) * 8)} ${C} ${C})`);
       } else if (tp === 'zzz' || tp === 'bang' || tp === 'qmark' || tp === 'notes') {
         vis(glG, 1);
         if (tp === 'zzz') { const l1 = (t * 0.55) % 1, l2 = (l1 + 0.4) % 1; gT[0].textContent = 'Z'; sa(gT[0], { x: fm(91 + S(t * 1.8) * 3), y: fm(33 - l1 * 13), 'font-size': 20, opacity: fm(S(l1 * M.PI)) }); gT[1].textContent = 'z'; sa(gT[1], { x: fm(101 + Co(t * 2) * 2), y: fm(22 - l2 * 10), opacity: fm(S(l2 * M.PI) * 0.85) }); }
@@ -255,7 +293,7 @@
 
     const ins = {
       svg,
-      canRun: () => !dead && !paused && !red && !doc.hidden,
+      canRun: () => !dead && !paused && !red && !doc.hidden && svg.isConnected !== false,
       _step(dt) {
         const [w, z, blk, gz] = D[st]; time += dt; elap += dt;
         const tg = smp(elap); let bF = 1;
@@ -285,11 +323,12 @@
         const raw = smp(elap), p = red ? raw : { l: {}, r: {}, tn: raw.tn, dt: raw.dt, dp: raw.dp, pr: raw.pr, ov: raw.ov };
         if (!red) { for (const k of SK) p[k] = sp[k].x; for (const s of ['l', 'r']) for (const k of EK) p[s][k] = es[s][k].x; }
         const mp = cl(p.mo, 0, 1), shS = cl(1 - cl(-p.y, -10, 26) * 0.022, 0.45, 1.15) * cl(p.sc, 0.2, 1.2) * (1 - mp * 0.72);
-        sa(svg, { 'data-state': st, 'data-compact': compact ? '1' : '0' });
-        sa(shd, { rx: fm(28 * shS), ry: fm(4.6 * shS), opacity: fm(cl(0.18 * shS * p.op, 0, 0.22)) });
-        hl.setAttribute('opacity', fm(cl(p.gw * (1 - mp * 0.8), 0, 0.85)));
+        const shBase = theme === 'dark' ? 0.26 : 0.18;
+        sa(svg, { 'data-state': st, 'data-compact': compact ? '1' : '0', 'data-theme': theme });
+        sa(shd, { rx: fm(28 * shS), ry: fm(4.6 * shS), opacity: fm(cl(shBase * shS * p.op, 0, 0.3)) });
+        saOne(hl, 'opacity', fm(cl(p.gw * (1 - mp * 0.8), 0, 0.85)));
         sa(ac, { transform: `translate(${fm(C + p.x)} ${fm(C + p.y)}) rotate(${fm(p.rot)}) scale(${fm(M.max(0.1, p.sc * p.sx))} ${fm(M.max(0.1, p.sc * p.sy))}) translate(${-C} ${-C})`, opacity: fm(cl(p.op, 0, 1)), visibility: p.op <= 0.02 ? 'hidden' : 'visible' });
-        swG.setAttribute('transform', `translate(${fm(S(p.yw) * 6.5)} ${fm(S(p.pt) * 4.5)})`);
+        saOne(swG, 'transform', `translate(${fm(S(p.yw) * 6.5)} ${fm(S(p.pt) * 4.5)})`);
         const tC = { e: ['#cf341c', '.22'], m: ['#7a6354', '.24'], b: ['#ffecbe', '.14'] }[p.tn] || ['#d94826', '0'];
         sa(tn, { fill: tC[0], opacity: tC[1] });
         const bs = compact ? 1.18 : 1, gp = p.gp * (compact ? 1.12 : 1);
@@ -314,8 +353,32 @@
       clearPointer() { ptr = null; },
       setPaused(v) { if (dead) return; paused = Boolean(v); if (paused) ptr = null; ins._sync(); },
       setReducedMotion(v) { if (dead) return; red = Boolean(v); if (red) { ptr = null; clr(); } ins._paint(); ins._sync(); },
+      setSize(nextSize, nextCompact) {
+        if (dead) return ins;
+        if (Number.isFinite(nextSize)) size = M.max(16, nextSize);
+        if (nextCompact !== undefined) compactOverride = nextCompact == null ? null : Boolean(nextCompact);
+        compact = compactOverride ?? size < 48;
+        sa(svg, { width: size, height: size, 'data-compact': compact ? '1' : '0' });
+        ins._paint();
+        return ins;
+      },
+      setCompact(nextCompact) {
+        if (dead) return ins;
+        compactOverride = nextCompact == null ? null : Boolean(nextCompact);
+        compact = compactOverride ?? size < 48;
+        saOne(svg, 'data-compact', compact ? '1' : '0');
+        ins._paint();
+        return ins;
+      },
+      setTheme(nextTheme) {
+        if (dead) return ins;
+        theme = nextTheme === 'dark' ? 'dark' : 'light';
+        if (activeDec === 'ring') saOne(rgTrk, 'stroke', ringTrackColor());
+        ins._paint();
+        return ins;
+      },
       step(dt) { if (dead || !(dt >= 0)) return ins; const c = M.min(dt, 10), n = M.max(1, M.ceil(c * 120)); for (let i = 0; i < n; i++) ins._step(c / n); ins._paint(); return ins; },
-      snapshot: () => ({ state: st, size, compact, paused, reduced: red, progress: prog, particles: parts.length, running: act.has(ins) && rafId !== 0, destroyed: dead, elapsed: elap }),
+      snapshot: () => ({ state: st, size, compact, theme, paused, reduced: red, progress: prog, particles: parts.length, running: act.has(ins) && rafId !== 0, destroyed: dead, elapsed: elap }),
       destroy() { if (dead) return; dead = true; act.delete(ins); stopRaf(win); clr(); svg.remove?.(); },
     };
     host.appendChild(svg); ins._paint(); ins._sync(); return ins;

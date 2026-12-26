@@ -97,7 +97,58 @@ test('progress clamps, instance IDs are distinct, destroy is idempotent',()=>{
  assert.equal(a.setProgress(null).snapshot().progress,null);
  const ids=new Set(a.inner.svg.collectIds());assert.ok(b.inner.svg.collectIds().every(id=>!ids.has(id)));
  assert.throws(()=>a.setState('not-a-state'),RangeError);
- a.setSize(32);assert.equal(a.snapshot().size,32);assert.equal(a.snapshot().compact,true);
+ const svgBeforeResize=a.inner.svg;
+ a.inner.step(0.4);
+ const elapsedBeforeResize=a.snapshot().elapsed;
+ a.setSize(32);
+ assert.equal(a.inner.svg,svgBeforeResize,'setSize reuses SVG node');
+ assert.equal(a.snapshot().elapsed,elapsedBeforeResize,'setSize preserves elapsed');
+ assert.equal(a.snapshot().size,32);assert.equal(a.snapshot().compact,true);
+ a.setCompact(false);assert.equal(a.snapshot().compact,false);
+ a.setCompact(null);assert.equal(a.snapshot().compact,true);
  a.destroy();a.destroy();b.destroy();
  assert.equal(Core._activeCount(),0);assert.ok([...doc.listeners.values()].every(s=>s.size===0));
+});
+
+test('isValidState, getInstance, replaceExisting, setLabel, setTheme, pointerTarget, onStateChange',()=>{
+ const doc=createMockDom(), host=doc.createElement('div'), outer=doc.createElement('section');
+ const changes=[];
+ assert.equal(Orb.isValidState('thinking'),true);
+ assert.equal(Orb.isValidState('unknown-xyz'),false);
+ const a=new Orb(host,{state:'idle',paused:true,label:'Alpha',theme:'dark',pointerTarget:outer,onStateChange:(n,p)=>changes.push([p,n])});
+ assert.equal(Orb.getInstance(host),a);
+ assert.equal(a.inner.svg.getAttribute('aria-label'),'Alpha');
+ assert.equal(a.snapshot().theme,'dark');
+ assert.equal(outer.listeners.get('pointermove').size,1);
+ a.setState('coding');
+ assert.deepEqual(changes,[['idle','coding']]);
+ a.setLabel(null);
+ assert.equal(a.inner.svg.getAttribute('aria-hidden'),'true');
+ assert.equal(a.inner.svg.getAttribute('aria-label'),null);
+ a.setTheme('light');
+ assert.equal(a.snapshot().theme,'light');
+ assert.throws(()=>new Orb(host,{state:'happy'}),/Host already has an orb/);
+ const b=new Orb(host,{state:'happy',paused:true,replaceExisting:true});
+ assert.equal(a.dead,true);
+ assert.equal(outer.listeners.get('pointermove').size,0);
+ assert.equal(Orb.getInstance(host),b);
+ assert.equal(b.snapshot().state,'happy');
+ b.destroy();
+ assert.equal(Orb.getInstance(host),null);
+});
+
+test('attr cache suppresses redundant setAttribute writes on repeated static frames',()=>{
+ const doc=createMockDom(), host=doc.createElement('div');
+ const orb=Core.create(host,{},doc,{state:'idle',size:48,paused:true,reducedMotion:true});
+ let writes=0;
+ function wrap(node){
+  const orig=node.setAttribute.bind(node);
+  node.setAttribute=(k,v)=>{writes++;return orig(k,v);};
+  for(const c of node.children) wrap(c);
+ }
+ wrap(orb.svg);
+ orb.step(0.1);
+ orb.step(0.1);
+ assert.equal(writes,0,'no redundant setAttribute when static frame is unchanged');
+ orb.destroy();
 });

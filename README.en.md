@@ -2,13 +2,13 @@
 
 [Live gallery](https://licy-0802.github.io/Licy-Agent-Orb/) · [中文](README.md) · [License](LICENSE)
 
-A dependency-free procedural SVG avatar extracted from the Borealis orb in [Licy Obsidian Prism](https://github.com/Licy-0802/obsidian-prism). The 54 production animation states and geometry are preserved. The standalone wrapper adds host lifecycle handling, viewport-aware pausing and reduced-motion support.
+A dependency-free 54-state procedural SVG avatar extracted from the Borealis orb in [Licy Obsidian Prism](https://github.com/Licy-0802/obsidian-prism). Includes in-place resizing without DOM rebuilds, attribute write deduplication, offscreen auto-pausing, light/dark/auto theme adaptation, an optional `<licy-agent-orb>` Custom Element, and TypeScript definitions.
 
 ![Live gallery](assets/preview.png)
 
-## Usage
+## Quick start
 
-Copy the three runtime scripts into your project and include in this order:
+### Plain `<script>` (no build)
 
 ```html
 <div id="orb"></div>
@@ -16,18 +16,51 @@ Copy the three runtime scripts into your project and include in this order:
 <script src="./src/orb-engine.js"></script>
 <script src="./src/agent-orb.js"></script>
 <script>
-  const orb = new LicyAgentOrb(document.querySelector('#orb'), {
-    size: 96, state: 'idle', label: 'Agent status'
+  const orb = new LicyAgentOrb(document.querySelector("#orb"), {
+    size: 48,
+    state: "idle",
+    label: "Agent status",
+    theme: "auto",
+    pointerTarget: document.querySelector("#composer"), // optional wider gaze area
+    onStateChange: (next, prev) => console.log(prev, "->", next),
   });
-  orb.setState('thinking');
-  // On actual response completion: orb.setState('finished');
+  orb.setState("thinking");
+  orb.setState("finished");
   // On unmount: orb.destroy();
 </script>
 ```
 
-Use `LicyAgentOrb.STATES` for state IDs. Instance methods: `setState(name, {restart: true})`, `setProgress(number|null)`, `setSize(px)`, `setPaused(boolean)`, `setReducedMotion(boolean|null)`, `setFollowPointer(boolean)`, `poke()`, `snapshot()`, and `destroy()`. The application owns the state; the engine does not claim a task has completed on its own. The demo's automatic return is presentation-only.
+### ESM / CommonJS (SSR-safe)
 
-Open `index.html` to explore every state, compare sizes, try progress and pointer controls, and switch backgrounds. No build step is needed. `npm test` runs the dependency-free Node tests. The detailed state catalogue is in the Chinese README.
+```js
+import { LicyAgentOrb, ORB_STATES, isValidState } from "licy-agent-orb";
+// Or require("./src/agent-orb.js"). Instantiate on client mount and call destroy() on unmount.
+```
+
+### Web Component
+
+```html
+<licy-agent-orb state="thinking" size="64" theme="auto" label="Agent status"></licy-agent-orb>
+<script src="./src/orb-states.js"></script>
+<script src="./src/orb-engine.js"></script>
+<script src="./src/agent-orb.js"></script>
+<script src="./src/element.js"></script>
+```
+
+## API
+
+- Static: `LicyAgentOrb.STATES`, `LicyAgentOrb.isValidState(name)`, `LicyAgentOrb.getInstance(host)`.
+- Instance: `setState(name, { restart?: true })`, `setProgress(number | null)`, `setSize(px)` (in-place SVG resize), `setCompact(boolean | null)`, `setTheme('light' | 'dark' | 'auto')`, `setLabel(string | null)`, `setPaused(boolean)`, `setReducedMotion(boolean | null)`, `setFollowPointer(boolean)`, `setPointerTarget(el)`, `poke()`, `snapshot()`, and `destroy()`.
+- Optional constructor flags: `replaceExisting`, `palette` (`{ ringTrack, ringArc, shadow, halo }`), `onStateChange`.
+
+## Verify locally
+
+```bash
+npm test              # Node unit tests (54 states, ESM/SSR, resize, caching, lifecycle)
+npm run test:browser  # Headless Chrome smoke tests (gallery + examples)
+```
+
+Or serve statically with `python3 -m http.server 18747 --bind 127.0.0.1` and open `/`, `/examples/vanilla-esm.html`, and `/examples/web-component.html`. The full 54-state table is in the Chinese README.
 
 ## Inspiration and acknowledgements
 
